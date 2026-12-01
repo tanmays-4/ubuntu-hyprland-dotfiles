@@ -44,6 +44,8 @@ ShellRoot {
 
     PowerMenu {}
 
+    TaskManager {}
+
     WindowRules {}
 
     NotificationPopups {}
