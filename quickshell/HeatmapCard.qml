@@ -13,7 +13,8 @@ Card {
     Text {
         x: heat.width - width - 18
         y: 16
-        text: TodoStore.streak + " day streak  ·  " + TodoStore.weekDone + " this week"
+        text: (TodoStore.habitsToday.total > 0 ? "♥ " + TodoStore.habitsToday.done + "/" + TodoStore.habitsToday.total + " habits today  ·  " : "")
+              + TodoStore.streak + " day streak  ·  " + TodoStore.weekDone + " tasks this week"
         font.family: "JetBrains Mono"
         font.pixelSize: 9
         color: "#9a9a9a"
@@ -37,14 +38,13 @@ Card {
                 height: heat.cell
                 radius: 2
                 opacity: day <= TodoStore.today ? 1 : 0
-                color: TodoStore.greens[TodoStore.level(n)]
-                border.color: day === TodoStore.today ? "#99ffffff" : "transparent"
+                color: day <= TodoStore.today ? TodoStore.cellColor(day) : "transparent"
+                border.color: day === TodoStore.today ? "#99ffffff" : (TodoStore.perfectDay(day) ? "#fde68a" : "transparent")
                 border.width: 1
                 HoverHandler {
                     onHoveredChanged: {
                         if (hovered && cellBox.day <= TodoStore.today)
-                            heat.hoverInfo = cellBox.n + (cellBox.n === 1 ? " task · " : " tasks · ")
-                                           + Qt.formatDate(TodoStore.fromKey(cellBox.day), "ddd d MMM")
+                            heat.hoverInfo = TodoStore.dayInfo(cellBox.day)
                         else if (!hovered)
                             heat.hoverInfo = ""
                     }
@@ -56,7 +56,7 @@ Card {
     Text {
         x: 16
         y: heat.height - 24
-        text: heat.hoverInfo !== "" ? heat.hoverInfo : "Tasks completed per day"
+        text: heat.hoverInfo !== "" ? heat.hoverInfo : "Green = tasks  ·  Gold = habits  ·  outlined = every habit done"
         font.family: "JetBrains Mono"
         font.pixelSize: 9
         color: "#7c7c7c"
@@ -67,7 +67,7 @@ Card {
         y: heat.height - 23
         spacing: 2
         Repeater {
-            model: TodoStore.greens
+            model: ["#0e4429", "#26a641", "#9bbf3a", "#e0b53a", "#fbbf24"]
             Rectangle {
                 required property string modelData
                 width: 8

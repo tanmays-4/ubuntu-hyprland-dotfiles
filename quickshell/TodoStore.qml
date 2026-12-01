@@ -10,6 +10,7 @@ Singleton {
     property var lists: [{ id: "tasks", name: "Tasks" }]
     property var items: []
     property var history: ({})
+    property var habitHistory: ({})      // weighted habit points per day
     property bool loaded: false
 
     // ---------- the day starts at 5:30 AM ----------
@@ -81,6 +82,9 @@ Singleton {
         const MON = "(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)"
         const DAY = "(sunday|sun|monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat)"
         function cut(m) { s = s.slice(0, m.index) + " " + s.slice(m.index + m[0].length) }
+        let habit = false
+        const hm = /\s#habit(?=\s)/i.exec(s)
+        if (hm) { habit = true; cut(hm) }
 
         const repeatRules = [
             ["\\s(?:daily|every ?day)(?=\\s)",                 m => [0,1,2,3,4,5,6]],
@@ -142,7 +146,7 @@ Singleton {
         }
         let text = s.replace(/\s+/g, " ").trim()
         if (text === "") text = raw.trim()
-        return { text: text, due: due || today, found: due !== "", repeat: repeat }
+        return { text: text, due: due || today, found: due !== "", repeat: repeat, habit: habit }
     }
 
     // ---------- storage ----------
@@ -155,7 +159,7 @@ Singleton {
 
     function normalize(it) {
         return Object.assign({ list: "tasks", due: "", important: false, myDay: "", done: false,
-                               doneOn: "", steps: [], note: "", created: today }, it)
+                               doneOn: "", steps: [], note: "", created: today, habit: false, weight: 3 }, it)
     }
 
     function load(text) {
@@ -163,6 +167,7 @@ Singleton {
         try { data = JSON.parse(text) } catch (e) {}
         let list = []
         let hist = {}
+        let hh = {}
         let ls = [{ id: "tasks", name: "Tasks" }]
         if (Array.isArray(data)) {
             list = data.map((x, i) => ({ id: "old" + i, text: String(x.text || x.title || x.name || x),
@@ -170,6 +175,7 @@ Singleton {
         } else if (data) {
             if (Array.isArray(data.items)) list = data.items
             if (data.history) hist = data.history
+            if (data.habitHistory) hh = data.habitHistory
             if (Array.isArray(data.lists) && data.lists.length) ls = data.lists
         }
         list = list.map(normalize)
@@ -183,13 +189,14 @@ Singleton {
         lists = ls
         items = list
         history = hist
+        habitHistory = hh
         loaded = true
         prune()
     }
 
     function save() {
         if (!loaded) return
-        file.setText(JSON.stringify({ version: 2, lists: lists, items: items, history: history }, null, 2))
+        file.setText(JSON.stringify({ version: 2, lists: lists, items: items, history: history, habitHistory: habitHistory }, null, 2))
     }
 
     // ---------- views ----------
@@ -219,6 +226,7 @@ Singleton {
         else if (v === "planned") pick = decorated.filter(it => !it.isRep && it.due !== "")
         else if (v === "missed") pick = missedItems
         else if (v === "repeat") pick = decorated.filter(it => it.isRep)
+        else if (v === "habits") pick = decorated.filter(it => it.isRep && it.habit)
         else pick = decorated.filter(it => it.list === v)
 
         const active = pick.filter(it => !it.done).sort(byDue)
@@ -258,10 +266,12 @@ Singleton {
         ctx = ctx || {}
         const t = parseTask(raw)
         const it = normalize({ id: newId(), text: t.text, list: ctx.list || "tasks", important: !!ctx.important })
-        const rep = t.repeat || ctx.repeat || null
+        const isHabit = t.habit || !!ctx.habit
+        const rep = t.repeat || ctx.repeat || (isHabit ? [0, 1, 2, 3, 4, 5, 6] : null)
         if (rep) {
             it.repeat = rep
             it.doneDates = []
+            it.habit = isHabit
         } else {
             it.due = t.found ? t.due : (ctx.defaultDue || "")
             if (ctx.myDay && !t.found) it.myDay = today
@@ -285,7 +295,8 @@ Singleton {
         if (isRep(it)) {
             const has = it.doneDates.indexOf(today) !== -1
             update(id, c => { c.doneDates = has ? c.doneDates.filter(d => d !== today) : c.doneDates.concat([today]) })
-            bump(has ? -1 : 1)
+            if (it.habit) bumpHabit((has ? -1 : 1) * (it.weight || 3))
+            else bump(has ? -1 : 1)
         } else if (!it.done) {
             update(id, c => { c.done = true; c.doneOn = today })
             bump(1)
@@ -297,6 +308,25 @@ Singleton {
     }
 
     function toggleImportant(id) { update(id, c => { c.important = !c.important }) }
+    function setWeight(id, w)    { update(id, c => { c.weight = w }) }
+    function setHabit(id, on) {
+        update(id, c => {
+            c.habit = on
+            if (on && !Array.isArray(c.repeat)) {
+                c.repeat = [0, 1, 2, 3, 4, 5, 6]
+                c.doneDates = []
+                c.done = false
+                c.doneOn = ""
+            }
+        })
+    }
+    function bumpHabit(delta) {
+        const h = Object.assign({}, habitHistory)
+        h[today] = Math.max(0, (h[today] || 0) + delta)
+        if (h[today] === 0) delete h[today]
+        habitHistory = h
+        save()
+    }
     function toggleMyDay(id)     { update(id, c => { c.myDay = c.myDay === today ? "" : today }) }
     function setDue(id, k)       { update(id, c => { c.due = k }) }
     function moveToList(id, l)   { update(id, c => { c.list = l }) }
@@ -369,11 +399,75 @@ Singleton {
             if (k >= keepCutoff) h[k] = history[k]
             else changed = true
         }
+        const hh = {}
+        for (const k in habitHistory) {
+            if (k >= keepCutoff) hh[k] = habitHistory[k]
+            else changed = true
+        }
         if (changed) {
             items = list
             history = h
+            habitHistory = hh
             save()
         }
+    }
+
+    // ---------- habits ----------
+    property var habitItems: decorated.filter(it => it.isRep && it.habit)
+    property var habitsToday: {
+        const due = habitItems.filter(it => it.repeat.indexOf(todayDow) !== -1)
+        return { done: due.filter(it => it.done).length, total: due.length }
+    }
+    function habitsOn(k) {
+        const dow = fromKey(k).getDay()
+        const due = items.filter(it => isRep(it) && it.habit && it.repeat.indexOf(dow) !== -1 && (it.created || "") <= k)
+        return { done: due.filter(it => it.doneDates.indexOf(k) !== -1).length, total: due.length }
+    }
+    function habitStreak(it) {
+        let n = 0
+        let k = it.doneDates.indexOf(today) !== -1 ? today : addDays(today, -1)
+        for (let i = 0; i < 400; i++) {
+            if (it.repeat.indexOf(fromKey(k).getDay()) !== -1) {
+                if (it.doneDates.indexOf(k) === -1) break
+                n++
+            }
+            k = addDays(k, -1)
+        }
+        return n
+    }
+    function last7(it) {
+        const out = []
+        for (let i = 6; i >= 0; i--) {
+            const k = addDays(today, -i)
+            out.push({ due: it.repeat.indexOf(fromKey(k).getDay()) !== -1, done: it.doneDates.indexOf(k) !== -1 })
+        }
+        return out
+    }
+    readonly property color taskColor: "#39d353"
+    readonly property color habitColor: "#fbbf24"
+    function dayScore(k) { return (history[k] || 0) + (habitHistory[k] || 0) }
+    function cellColor(k) {
+        const t = history[k] || 0
+        const hp = habitHistory[k] || 0
+        const score = t + hp
+        if (score <= 0) return "#14ffffff"
+        const lvl = score <= 2 ? 0.35 : score <= 5 ? 0.55 : score <= 9 ? 0.78 : 1.0
+        const share = hp / score
+        const r = taskColor.r + (habitColor.r - taskColor.r) * share
+        const g = taskColor.g + (habitColor.g - taskColor.g) * share
+        const b = taskColor.b + (habitColor.b - taskColor.b) * share
+        const base = 0.08
+        return Qt.rgba(base + (r - base) * lvl, base + (g - base) * lvl, base + (b - base) * lvl, 1)
+    }
+    function perfectDay(k) {
+        const h = habitsOn(k)
+        return h.total > 0 && h.done === h.total
+    }
+    function dayInfo(k) {
+        const h = habitsOn(k)
+        return Qt.formatDate(fromKey(k), "ddd d MMM") + "  ·  " + (history[k] || 0) + " tasks"
+             + (h.total > 0 ? "  ·  " + h.done + "/" + h.total + " habits" : "")
+             + "  ·  score " + dayScore(k)
     }
 
     // ---------- heatmap numbers ----------
@@ -381,8 +475,8 @@ Singleton {
     function level(n) { return n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3 : 4 }
     property int streak: {
         let n = 0
-        let k = (history[today] || 0) > 0 ? today : addDays(today, -1)
-        while ((history[k] || 0) > 0) {
+        let k = dayScore(today) > 0 ? today : addDays(today, -1)
+        while (dayScore(k) > 0) {
             n++
             k = addDays(k, -1)
         }

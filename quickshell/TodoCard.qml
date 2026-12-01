@@ -4,7 +4,9 @@ import QtQuick
 
 Card {
     id: card
-    title: "TO DO"
+    title: TodoStore.habitsToday.total > 0
+           ? "TO DO  ·  ♥ " + TodoStore.habitsToday.done + "/" + TodoStore.habitsToday.total
+           : "TO DO"
 
     property string tab: "myday"               // myday | missed
     property var vdata: TodoStore.viewData(tab)
@@ -105,8 +107,8 @@ Card {
                 width: 14
                 height: 14
                 radius: 7
-                color: row.modelData.done ? "#ececec" : "transparent"
-                border.color: row.modelData.done ? "#ececec" : "#6e6e6e"
+                color: row.modelData.done ? (row.modelData.habit ? "#fbbf24" : "#ececec") : "transparent"
+                border.color: row.modelData.done ? (row.modelData.habit ? "#fbbf24" : "#ececec") : (row.modelData.habit ? "#c9a24a" : "#6e6e6e")
                 border.width: 1.2
                 Text {
                     anchors.centerIn: parent
@@ -145,7 +147,7 @@ Card {
                 Text {
                     visible: !(card.tab === "missed" && rowHover.hovered)
                     anchors.verticalCenter: parent.verticalCenter
-                    text: row.modelData.isRep ? "↻"
+                    text: row.modelData.isRep ? (row.modelData.habit ? "♥" : "↻")
                         : (card.tab === "missed" ? TodoStore.dueLabel(row.modelData.due) : "")
                     font.family: "JetBrains Mono"
                     font.pixelSize: 8

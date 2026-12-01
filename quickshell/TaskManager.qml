@@ -42,7 +42,7 @@ PanelWindow {
     property var appRows: info.apps
         .filter(a => filter === "" || appName(a.cls).toLowerCase().indexOf(filter) !== -1
                      || (a.title || "").toLowerCase().indexOf(filter) !== -1)
-        .sort((a, b) => appName(a.cls).localeCompare(appName(b.cls)))
+        .sort((a, b) => ((a.windows === 0) - (b.windows === 0)) || appName(a.cls).localeCompare(appName(b.cls)))
 
     visible: open
     WlrLayershell.layer: WlrLayer.Overlay
@@ -357,6 +357,7 @@ PanelWindow {
                         anchors.fill: parent
                         onClicked: tm.selPid = arow.modelData.pid
                         onDoubleClicked: {
+                            if (!arow.modelData.address) return
                             tm.open = false
                             Hyprland.dispatch("focuswindow address:" + arow.modelData.address)
                         }

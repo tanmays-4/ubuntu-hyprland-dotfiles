@@ -16,7 +16,7 @@ PanelWindow {
     property bool loadingDetails: false
     property string noteTarget: ""
 
-    readonly property var smartViews: ["myday", "important", "planned", "missed", "repeat"]
+    readonly property var smartViews: ["myday", "important", "planned", "missed", "repeat", "habits"]
     readonly property bool isSmart: smartViews.indexOf(viewId) !== -1
     readonly property var vdata: TodoStore.viewData(viewId)
     readonly property var sel: selectedId === "" ? null : (TodoStore.decorated.find(it => it.id === selectedId) || null)
@@ -61,6 +61,7 @@ PanelWindow {
         case "planned": return "Planned"
         case "missed": return "Missed"
         case "repeat": return "Repeating"
+        case "habits": return "Habits"
         }
         return TodoStore.listName(viewId)
     }
@@ -71,6 +72,7 @@ PanelWindow {
         if (viewId === "important") return { important: true }
         if (viewId === "planned") return { defaultDue: t }
         if (viewId === "repeat") return { repeat: [0, 1, 2, 3, 4, 5, 6] }
+        if (viewId === "habits") return { habit: true, repeat: [0, 1, 2, 3, 4, 5, 6] }
         return { list: viewId }
     }
 
@@ -78,7 +80,10 @@ PanelWindow {
         const parts = []
         if (isSmart && t.list !== "tasks") parts.push(TodoStore.listName(t.list))
         if (t.myDay === TodoStore.today && viewId !== "myday") parts.push("☀ My Day")
-        if (t.isRep) parts.push("↻ " + TodoStore.repeatLabel(t.repeat))
+        if (t.isRep && t.habit) parts.push("♥ " + TodoStore.repeatLabel(t.repeat) + "  ·  "
+            + TodoStore.habitStreak(t) + " day streak  ·  "
+            + TodoStore.last7(t).map(d => !d.due ? "·" : d.done ? "●" : "○").join(" "))
+        else if (t.isRep) parts.push("↻ " + TodoStore.repeatLabel(t.repeat))
         else if (t.due) parts.push((t.due < TodoStore.today && !t.done ? "Missed · " : "") + "Due " + TodoStore.dueLabel(t.due))
         if (t.steps && t.steps.length) parts.push(t.steps.filter(s => s.done).length + " of " + t.steps.length)
         if (t.note) parts.push("✎ Note")
@@ -208,8 +213,8 @@ PanelWindow {
             width: 18
             height: 18
             radius: 9
-            color: tr.task.done ? "#ececec" : (circArea.containsMouse ? "#24ffffff" : "transparent")
-            border.color: tr.task.done ? "#ececec" : "#8a8a8a"
+            color: tr.task.done ? (tr.task.habit ? "#fbbf24" : "#ececec") : (circArea.containsMouse ? "#24ffffff" : "transparent")
+            border.color: tr.task.done ? (tr.task.habit ? "#fbbf24" : "#ececec") : (tr.task.habit ? "#c9a24a" : "#8a8a8a")
             border.width: 1.5
             Text {
                 anchors.centerIn: parent
@@ -250,7 +255,7 @@ PanelWindow {
                 text: tr.metaText
                 font.family: "Inter"
                 font.pixelSize: 10
-                color: tr.overdue ? "#f87171" : "#8a8a8a"
+                color: tr.overdue ? "#f87171" : (tr.task.habit ? "#c9a24a" : "#8a8a8a")
             }
         }
 
@@ -336,7 +341,8 @@ PanelWindow {
                             { v: "important", icon: "☆", label: "Important" },
                             { v: "planned",   icon: "▦", label: "Planned" },
                             { v: "missed",    icon: "!", label: "Missed" },
-                            { v: "repeat",    icon: "↻", label: "Repeating" }
+                            { v: "repeat",    icon: "↻", label: "Repeating" },
+                            { v: "habits",    icon: "♥", label: "Habits" }
                         ]
                         SideItem {
                             required property var modelData
@@ -769,6 +775,27 @@ PanelWindow {
                             on: app.sel !== null && app.sel.myDay === TodoStore.today
                             label: on ? "☀   Added to My Day" : "☀   Add to My Day"
                             onClicked: TodoStore.toggleMyDay(app.selectedId)
+                        }
+
+                        // habit + weight
+                        Flow {
+                            visible: app.sel !== null
+                            width: dcol.width
+                            spacing: 6
+                            PillButton {
+                                on: app.sel !== null && !!app.sel.habit
+                                label: on ? "♥  Healthy habit" : "♡  Make it a habit"
+                                onClicked: TodoStore.setHabit(app.selectedId, !(app.sel && app.sel.habit))
+                            }
+                            Repeater {
+                                model: (app.sel && app.sel.habit) ? [1, 2, 3, 5] : []
+                                PillButton {
+                                    required property int modelData
+                                    label: modelData + "×"
+                                    on: app.sel !== null && (app.sel.weight || 3) === modelData
+                                    onClicked: TodoStore.setWeight(app.selectedId, modelData)
+                                }
+                            }
                         }
 
                         // due
