@@ -58,6 +58,24 @@ PanelWindow {
         return (h > 0 ? h + "h " : "") + m + "m " + (charging ? "until full" : "left")
     }
 
+    // ---------- conservation mode ----------
+    property bool conserve: false
+    Process {
+        id: consRead
+        command: ["sh", "-c", "cat /sys/bus/platform/drivers/ideapad_acpi/*/conservation_mode"]
+        stdout: StdioCollector {
+            id: cr
+            onStreamFinished: menu.conserve = cr.text.trim() === "1"
+        }
+    }
+    Timer { id: recheck; interval: 800; onTriggered: consRead.running = true }
+    onVisibleChanged: if (visible) consRead.running = true
+    function setConserve(on) {
+        Quickshell.execDetached(["sudo", "-n", "/usr/local/bin/conservation-mode", on ? "on" : "off"])
+        conserve = on
+        recheck.restart()
+    }
+
     // ---------- window ----------
     visible: open
     WlrLayershell.layer: WlrLayer.Overlay
@@ -242,6 +260,58 @@ PanelWindow {
                             font.pixelSize: 13
                             color: opt.modelData.c
                         }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: "#14ffffff" }
+
+                Rectangle {
+                    width: parent.width
+                    height: 48
+                    radius: 10
+                    color: consArea.containsMouse ? "#14ffffff" : "transparent"
+                    Column {
+                        x: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text {
+                            text: "Conservation mode"
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: "#dcdcdc"
+                        }
+                        Text {
+                            text: "Stops charging at ~60% to protect the battery"
+                            font.family: "Inter"
+                            font.pixelSize: 10
+                            color: "#7c7c7c"
+                        }
+                    }
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 36
+                        height: 20
+                        radius: 10
+                        color: menu.conserve ? "#4ade80" : "#26ffffff"
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Rectangle {
+                            y: 3
+                            x: menu.conserve ? parent.width - width - 3 : 3
+                            width: 14
+                            height: 14
+                            radius: 7
+                            color: "#0a0a0b"
+                            Behavior on x { NumberAnimation { duration: 150 } }
+                        }
+                    }
+                    MouseArea {
+                        id: consArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: menu.setConserve(!menu.conserve)
                     }
                 }
 

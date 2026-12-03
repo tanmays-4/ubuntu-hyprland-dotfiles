@@ -470,6 +470,51 @@ Singleton {
              + "  ·  score " + dayScore(k)
     }
 
+    // ---------- weekly review ----------
+    function weekStart(offset) {            // Monday of this week (+ offset weeks)
+        return addDays(today, -((todayDow + 6) % 7) + 7 * offset)
+    }
+    function weekSummary(ws) {
+        let tasks = 0, score = 0, hd = 0, ht = 0, perfect = 0
+        const days = []
+        for (let i = 0; i < 7; i++) {
+            const k = addDays(ws, i)
+            days.push(k)
+            if (k > today) continue
+            tasks += history[k] || 0
+            score += dayScore(k)
+            const h = habitsOn(k)
+            hd += h.done
+            ht += h.total
+            if (h.total > 0 && h.done === h.total) perfect++
+        }
+        return { days: days, tasks: tasks, score: score, perfect: perfect,
+                 habitPct: ht > 0 ? Math.round(100 * hd / ht) : 0, hdone: hd, htotal: ht }
+    }
+    function habitWeek(it, ws) {
+        const out = []
+        for (let i = 0; i < 7; i++) {
+            const k = addDays(ws, i)
+            const due = it.repeat.indexOf(fromKey(k).getDay()) !== -1 && (it.created || "") <= k && k <= today
+            out.push({ due: due, done: it.doneDates.indexOf(k) !== -1, future: k > today })
+        }
+        return out
+    }
+    function bestStreak(it) {
+        let best = 0, run = 0
+        let k = it.created || today
+        for (let i = 0; i < 400 && k <= today; i++) {
+            if (it.repeat.indexOf(fromKey(k).getDay()) !== -1) {
+                if (it.doneDates.indexOf(k) !== -1) {
+                    run++
+                    if (run > best) best = run
+                } else if (k !== today) run = 0
+            }
+            k = addDays(k, 1)
+        }
+        return best
+    }
+
     // ---------- heatmap numbers ----------
     readonly property var greens: ["#14ffffff", "#0e4429", "#006d32", "#26a641", "#39d353"]
     function level(n) { return n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3 : 4 }

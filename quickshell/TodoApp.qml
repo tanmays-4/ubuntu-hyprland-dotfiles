@@ -16,7 +16,7 @@ PanelWindow {
     property bool loadingDetails: false
     property string noteTarget: ""
 
-    readonly property var smartViews: ["myday", "important", "planned", "missed", "repeat", "habits"]
+    readonly property var smartViews: ["myday", "important", "planned", "missed", "repeat", "habits", "review"]
     readonly property bool isSmart: smartViews.indexOf(viewId) !== -1
     readonly property var vdata: TodoStore.viewData(viewId)
     readonly property var sel: selectedId === "" ? null : (TodoStore.decorated.find(it => it.id === selectedId) || null)
@@ -62,6 +62,7 @@ PanelWindow {
         case "missed": return "Missed"
         case "repeat": return "Repeating"
         case "habits": return "Habits"
+        case "review": return "Weekly review"
         }
         return TodoStore.listName(viewId)
     }
@@ -342,7 +343,8 @@ PanelWindow {
                             { v: "planned",   icon: "▦", label: "Planned" },
                             { v: "missed",    icon: "!", label: "Missed" },
                             { v: "repeat",    icon: "↻", label: "Repeating" },
-                            { v: "habits",    icon: "♥", label: "Habits" }
+                            { v: "habits",    icon: "♥", label: "Habits" },
+                            { v: "review",    icon: "▤", label: "Weekly review" }
                         ]
                         SideItem {
                             required property var modelData
@@ -439,7 +441,7 @@ PanelWindow {
                     anchors.topMargin: 2
                     text: app.viewId === "myday"
                           ? Qt.formatDate(TodoStore.fromKey(TodoStore.today), "dddd, d MMMM")
-                          : app.vdata.activeCount + " open"
+                          : (app.viewId === "review" ? "How your week went" : app.vdata.activeCount + " open")
                     font.family: "Inter"
                     font.pixelSize: 12
                     color: "#8a8a8a"
@@ -463,6 +465,7 @@ PanelWindow {
                 // add bar
                 Rectangle {
                     id: addBar
+                    visible: app.viewId !== "review"
                     x: 28
                     y: vSub.y + vSub.height + 16
                     width: main.width - 56
@@ -520,6 +523,7 @@ PanelWindow {
                 // task list
                 Flickable {
                     id: flick
+                    visible: app.viewId !== "review"
                     x: 28
                     y: addBar.y + addBar.height + 14
                     width: main.width - 56
@@ -602,7 +606,7 @@ PanelWindow {
                 }
 
                 Text {
-                    visible: app.vdata.activeCount === 0 && app.vdata.completed.length === 0
+                    visible: app.vdata.activeCount === 0 && app.vdata.completed.length === 0 && app.viewId !== "review"
                     anchors.horizontalCenter: flick.horizontalCenter
                     y: flick.y + 60
                     text: app.viewId === "myday" ? "Focus on your day. Add a task above."
@@ -611,6 +615,210 @@ PanelWindow {
                     font.family: "Inter"
                     font.pixelSize: 13
                     color: "#5c5c5c"
+                }
+            }
+
+            // ---------- weekly review ----------
+            Flickable {
+                id: review
+                visible: app.viewId === "review"
+                x: side.width + 28
+                y: 84
+                width: win.width - side.width - 56
+                height: win.height - 104
+                contentHeight: rcol.implicitHeight + 20
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                property int offset: 0
+                property string ws: TodoStore.weekStart(offset)
+                property var sum: TodoStore.weekSummary(ws)
+                property var prev: TodoStore.weekSummary(TodoStore.addDays(ws, -7))
+                property int maxScore: Math.max(1, ...sum.days.map(k => TodoStore.dayScore(k)))
+                readonly property var letters: ["M", "T", "W", "T", "F", "S", "S"]
+
+                Column {
+                    id: rcol
+                    width: review.width
+                    spacing: 16
+
+                    Row {
+                        spacing: 10
+                        PillButton { label: "‹"; onClicked: review.offset-- }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Qt.formatDate(TodoStore.fromKey(review.ws), "d MMM") + "  –  "
+                                  + Qt.formatDate(TodoStore.fromKey(TodoStore.addDays(review.ws, 6)), "d MMM")
+                                  + (review.offset === 0 ? "   (this week)" : "")
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            color: "#dcdcdc"
+                        }
+                        PillButton { visible: review.offset < 0; label: "›"; onClicked: review.offset++ }
+                    }
+
+                    Row {
+                        spacing: 10
+                        Repeater {
+                            model: [
+                                { k: "Habits done",  v: review.sum.habitPct + "%", d: review.sum.habitPct - review.prev.habitPct },
+                                { k: "Perfect days", v: review.sum.perfect,        d: review.sum.perfect - review.prev.perfect },
+                                { k: "Tasks done",   v: review.sum.tasks,          d: review.sum.tasks - review.prev.tasks },
+                                { k: "Total score",  v: review.sum.score,          d: review.sum.score - review.prev.score }
+                            ]
+                            Rectangle {
+                                required property var modelData
+                                width: (rcol.width - 30) / 4
+                                height: 84
+                                radius: 12
+                                color: "#12ffffff"
+                                Column {
+                                    x: 14
+                                    y: 12
+                                    spacing: 3
+                                    Text { text: parent.parent.modelData.k; font.family: "Inter"; font.pixelSize: 10; color: "#8a8a8a" }
+                                    Text { text: parent.parent.modelData.v; font.family: "Inter"; font.pixelSize: 22; font.weight: Font.DemiBold; color: "#ffffff" }
+                                    Text {
+                                        property int d: parent.parent.modelData.d
+                                        text: d === 0 ? "same as last week" : (d > 0 ? "▲ +" + d : "▼ " + d) + " vs last week"
+                                        font.family: "JetBrains Mono"
+                                        font.pixelSize: 9
+                                        color: d > 0 ? "#4ade80" : d < 0 ? "#f87171" : "#7c7c7c"
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: rcol.width
+                        height: 160
+                        radius: 12
+                        color: "#0dffffff"
+                        Text {
+                            x: 14
+                            y: 12
+                            text: "DAILY SCORE"
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 9
+                            font.letterSpacing: 1.4
+                            color: "#7c7c7c"
+                        }
+                        Row {
+                            x: 20
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 12
+                            spacing: (parent.width - 40 - 7 * 36) / 6
+                            Repeater {
+                                model: review.sum.days
+                                Column {
+                                    required property string modelData
+                                    required property int index
+                                    property int sc: TodoStore.dayScore(modelData)
+                                    spacing: 4
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: modelData <= TodoStore.today ? parent.sc : ""
+                                        font.family: "JetBrains Mono"
+                                        font.pixelSize: 9
+                                        color: "#9a9a9a"
+                                    }
+                                    Rectangle {
+                                        width: 36
+                                        height: Math.max(3, 90 * parent.sc / review.maxScore)
+                                        radius: 5
+                                        color: parent.sc > 0 ? TodoStore.cellColor(parent.modelData) : "#14ffffff"
+                                        border.color: TodoStore.perfectDay(parent.modelData) ? "#fde68a" : "transparent"
+                                        border.width: 1
+                                    }
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: review.letters[parent.index]
+                                        font.family: "JetBrains Mono"
+                                        font.pixelSize: 10
+                                        color: parent.modelData === TodoStore.today ? "#ffffff" : "#7c7c7c"
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: TodoStore.habitItems.length > 0
+                        text: "HABITS"
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: 9
+                        font.letterSpacing: 1.4
+                        color: "#7c7c7c"
+                    }
+
+                    Repeater {
+                        model: TodoStore.habitItems
+                        Rectangle {
+                            id: hrow
+                            required property var modelData
+                            property var cells: TodoStore.habitWeek(modelData, review.ws)
+                            property int due: cells.filter(c => c.due).length
+                            property int done: cells.filter(c => c.due && c.done).length
+                            width: rcol.width
+                            height: 44
+                            radius: 10
+                            color: "#0dffffff"
+
+                            Text {
+                                x: 14
+                                width: 190
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                text: "♥  " + hrow.modelData.text
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                color: "#ececec"
+                            }
+                            Row {
+                                x: 214
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 5
+                                Repeater {
+                                    model: hrow.cells
+                                    Rectangle {
+                                        required property var modelData
+                                        width: 18
+                                        height: 18
+                                        radius: 4
+                                        color: modelData.due && modelData.done ? "#fbbf24" : "transparent"
+                                        border.color: modelData.due && !modelData.done ? "#80c9a24a" : "transparent"
+                                        border.width: 1.2
+                                        Rectangle {
+                                            visible: !parent.modelData.due
+                                            anchors.centerIn: parent
+                                            width: 3
+                                            height: 3
+                                            radius: 1.5
+                                            color: "#40ffffff"
+                                        }
+                                    }
+                                }
+                            }
+                            Text {
+                                x: 214 + 7 * 23 + 16
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: hrow.done + "/" + hrow.due + "   " + (hrow.due ? Math.round(100 * hrow.done / hrow.due) : 0) + "%"
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 10
+                                color: "#dcdcdc"
+                            }
+                            Text {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "streak " + TodoStore.habitStreak(hrow.modelData) + "  ·  best " + TodoStore.bestStreak(hrow.modelData)
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 10
+                                color: "#c9a24a"
+                            }
+                        }
+                    }
                 }
             }
 
@@ -786,6 +994,13 @@ PanelWindow {
                                 on: app.sel !== null && !!app.sel.habit
                                 label: on ? "♥  Healthy habit" : "♡  Make it a habit"
                                 onClicked: TodoStore.setHabit(app.selectedId, !(app.sel && app.sel.habit))
+                            }
+                            PillButton {
+                                label: "◷  Focus " + Math.min(90, FocusStore.targetFor(app.sel)) + " min"
+                                onClicked: {
+                                    FocusStore.start(Math.min(90, FocusStore.targetFor(app.sel)), app.sel.text, app.selectedId)
+                                    app.open = false
+                                }
                             }
                             Repeater {
                                 model: (app.sel && app.sel.habit) ? [1, 2, 3, 5] : []

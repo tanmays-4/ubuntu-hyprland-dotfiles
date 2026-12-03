@@ -2,6 +2,9 @@ import Quickshell
 import QtQuick
 
 ShellRoot {
+    // load these at startup so their shortcuts and timers always work
+    property var keepLoaded: [RecordStore, NightLight, FocusStore, NotifStore]
+
     Variants {
         model: Quickshell.screens
         Wallpaper {}
@@ -45,6 +48,14 @@ ShellRoot {
     PowerMenu {}
 
     TaskManager {}
+
+    NotifCenter {}
+
+    FocusPanel {}
+
+    Clipboard {}
+
+    Cheatsheet {}
 
     WindowRules {}
 
