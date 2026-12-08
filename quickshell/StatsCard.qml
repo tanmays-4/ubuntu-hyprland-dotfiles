@@ -74,14 +74,14 @@ Card {
                 if (lastCpu) {
                     const dt = total - lastCpu.total
                     const di = idle - lastCpu.idle
-                    if (dt > 0) cpu = 1 - di / dt
+                    if (dt > 0) cpu = (cpu === 0 ? 1 - di / dt : cpu * 0.6 + (1 - di / dt) * 0.4)
                 }
                 lastCpu = { total: total, idle: idle }
             } else if (key === "MEM") {
                 memTotal = Number(f[1]) / 1048576
                 memUsed = (Number(f[1]) - Number(f[2])) / 1048576
             } else if (key === "TEMP") {
-                temp = Number(f[1]) / 1000
+                temp = (temp === 0 ? Number(f[1]) / 1000 : temp * 0.7 + Number(f[1]) / 1000 * 0.3)
             } else if (key === "FREQ") {
                 freqGhz = Number(f[1]) / 1000
             } else if (key === "THREADS") {

@@ -39,7 +39,7 @@ Card {
                 radius: 2
                 opacity: day <= TodoStore.today ? 1 : 0
                 color: day <= TodoStore.today ? TodoStore.cellColor(day) : "transparent"
-                border.color: day === TodoStore.today ? "#99ffffff" : (TodoStore.perfectDay(day) ? "#fde68a" : "transparent")
+                border.color: day === TodoStore.today ? "#99ffffff" : (TodoStore.perfectDay(day) ? "#ffffff" : "transparent")
                 border.width: 1
                 HoverHandler {
                     onHoveredChanged: {
@@ -56,7 +56,7 @@ Card {
     Text {
         x: 16
         y: heat.height - 24
-        text: heat.hoverInfo !== "" ? heat.hoverInfo : "Green = tasks  ·  Gold = habits  ·  outlined = every habit done"
+        text: heat.hoverInfo !== "" ? heat.hoverInfo : "Blue = tasks  ·  Red = habits  ·  Pink = both  ·  outlined = every habit done"
         font.family: "JetBrains Mono"
         font.pixelSize: 9
         color: "#7c7c7c"
@@ -67,7 +67,7 @@ Card {
         y: heat.height - 23
         spacing: 2
         Repeater {
-            model: ["#0e4429", "#26a641", "#9bbf3a", "#e0b53a", "#fbbf24"]
+            model: ["#0e4429", "#26a641", "#9bbf3a", "#e0b53a", "#ef4444"]
             Rectangle {
                 required property string modelData
                 width: 8

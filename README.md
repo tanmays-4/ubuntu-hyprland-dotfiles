@@ -26,7 +26,7 @@ built on **Hyprland** with a fully custom **Quickshell** (QML) shell.
   - Type due dates in plain words: `today`, `tomorrow`, `fri`, `next monday`, `in 3 days`, `25 nov`, `25/11`
   - Today / Missed / Next tabs; unfinished tasks move to Missed automatically
   - Repeating tasks: `gym daily`, `standup weekdays`, `class every mon and thu`
-  - GitHub-style activity heatmap with streak counter
+  - GitHub-style activity heatmap (blue tasks, red habits, pink mix) with streak counter
   - The day resets at **5:30 AM**, so late-night work counts towards the previous day
 - Transparent on an empty desktop, frosted glass over apps
 
@@ -52,7 +52,7 @@ built on **Hyprland** with a fully custom **Quickshell** (QML) shell.
 
 ## More features
 
-- **Habits:** weighted daily habits (`gym daily #habit`) shown in gold; the heatmap mixes green (tasks) and gold (habits), and outlines perfect days
+- **Habits:** weighted daily habits (`gym daily #habit`) shown in red; the heatmap is blue for tasks, red for habits and pink when you do both, with a white outline on perfect days
 - **Weekly review:** habit completion, perfect days, tasks and score compared with last week, plus each habit's streak and best streak
 - **Focus mode** (`Super + P`): Pomodoro timer with a bar pill; turns on Do Not Disturb and ticks habits off automatically ("UPSC study 1 hour" needs 60 focused minutes)
 - **Notification centre** (`Super + N`): history, Do Not Disturb (right-click the bell), action buttons on pop-ups
@@ -71,6 +71,8 @@ built on **Hyprland** with a fully custom **Quickshell** (QML) shell.
 - Night light needs `hyprsunset` (or `gammastep`)
 - Screen recorder needs `wf-recorder`
 - Backup needs `rclone config` with a Google Drive remote called `gdrive`
+
+- Smooth CPU/temperature readings on the dashboard (firmware CPU sensor plus averaging)
 
 ## Keybinds
 

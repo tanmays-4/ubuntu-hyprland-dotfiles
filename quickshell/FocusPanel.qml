@@ -225,8 +225,8 @@ PanelWindow {
                                 width: 12
                                 height: 12
                                 radius: 6
-                                color: ch.on ? (ch.modelData && ch.modelData.habit ? "#fbbf24" : "#ececec") : "transparent"
-                                border.color: ch.modelData && ch.modelData.habit ? "#c9a24a" : "#8a8a8a"
+                                color: ch.on ? (ch.modelData && ch.modelData.habit ? "#ef4444" : "#ececec") : "transparent"
+                                border.color: ch.modelData && ch.modelData.habit ? "#d16a6a" : "#8a8a8a"
                                 border.width: 1.2
                             }
                             Text {
@@ -250,7 +250,7 @@ PanelWindow {
                                 text: ch.modelData ? FocusStore.minutesFor(ch.modelData.id) + "/" + FocusStore.targetFor(ch.modelData) + " min" : ""
                                 font.family: "JetBrains Mono"
                                 font.pixelSize: 9
-                                color: "#c9a24a"
+                                color: "#d16a6a"
                             }
                             MouseArea {
                                 id: chArea

@@ -107,8 +107,8 @@ Card {
                 width: 14
                 height: 14
                 radius: 7
-                color: row.modelData.done ? (row.modelData.habit ? "#fbbf24" : "#ececec") : "transparent"
-                border.color: row.modelData.done ? (row.modelData.habit ? "#fbbf24" : "#ececec") : (row.modelData.habit ? "#c9a24a" : "#6e6e6e")
+                color: row.modelData.done ? (row.modelData.habit ? "#ef4444" : "#ececec") : "transparent"
+                border.color: row.modelData.done ? (row.modelData.habit ? "#ef4444" : "#ececec") : (row.modelData.habit ? "#d16a6a" : "#6e6e6e")
                 border.width: 1.2
                 Text {
                     anchors.centerIn: parent

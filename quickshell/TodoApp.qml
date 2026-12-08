@@ -214,8 +214,8 @@ PanelWindow {
             width: 18
             height: 18
             radius: 9
-            color: tr.task.done ? (tr.task.habit ? "#fbbf24" : "#ececec") : (circArea.containsMouse ? "#24ffffff" : "transparent")
-            border.color: tr.task.done ? (tr.task.habit ? "#fbbf24" : "#ececec") : (tr.task.habit ? "#c9a24a" : "#8a8a8a")
+            color: tr.task.done ? (tr.task.habit ? "#ef4444" : "#ececec") : (circArea.containsMouse ? "#24ffffff" : "transparent")
+            border.color: tr.task.done ? (tr.task.habit ? "#ef4444" : "#ececec") : (tr.task.habit ? "#d16a6a" : "#8a8a8a")
             border.width: 1.5
             Text {
                 anchors.centerIn: parent
@@ -256,7 +256,7 @@ PanelWindow {
                 text: tr.metaText
                 font.family: "Inter"
                 font.pixelSize: 10
-                color: tr.overdue ? "#f87171" : (tr.task.habit ? "#c9a24a" : "#8a8a8a")
+                color: tr.overdue ? "#f87171" : (tr.task.habit ? "#d16a6a" : "#8a8a8a")
             }
         }
 
@@ -728,7 +728,7 @@ PanelWindow {
                                         height: Math.max(3, 90 * parent.sc / review.maxScore)
                                         radius: 5
                                         color: parent.sc > 0 ? TodoStore.cellColor(parent.modelData) : "#14ffffff"
-                                        border.color: TodoStore.perfectDay(parent.modelData) ? "#fde68a" : "transparent"
+                                        border.color: TodoStore.perfectDay(parent.modelData) ? "#ffffff" : "transparent"
                                         border.width: 1
                                     }
                                     Text {
@@ -786,8 +786,8 @@ PanelWindow {
                                         width: 18
                                         height: 18
                                         radius: 4
-                                        color: modelData.due && modelData.done ? "#fbbf24" : "transparent"
-                                        border.color: modelData.due && !modelData.done ? "#80c9a24a" : "transparent"
+                                        color: modelData.due && modelData.done ? "#ef4444" : "transparent"
+                                        border.color: modelData.due && !modelData.done ? "#80d16a6a" : "transparent"
                                         border.width: 1.2
                                         Rectangle {
                                             visible: !parent.modelData.due
@@ -815,7 +815,7 @@ PanelWindow {
                                 text: "streak " + TodoStore.habitStreak(hrow.modelData) + "  ·  best " + TodoStore.bestStreak(hrow.modelData)
                                 font.family: "JetBrains Mono"
                                 font.pixelSize: 10
-                                color: "#c9a24a"
+                                color: "#d16a6a"
                             }
                         }
                     }

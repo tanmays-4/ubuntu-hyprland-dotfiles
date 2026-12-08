@@ -443,8 +443,9 @@ Singleton {
         }
         return out
     }
-    readonly property color taskColor: "#39d353"
-    readonly property color habitColor: "#fbbf24"
+    readonly property color taskColor: "#3b82f6"     // blue
+    readonly property color mixColor: "#ec4899"      // pink
+    readonly property color habitColor: "#ef4444"    // red
     function dayScore(k) { return (history[k] || 0) + (habitHistory[k] || 0) }
     function cellColor(k) {
         const t = history[k] || 0
@@ -453,9 +454,13 @@ Singleton {
         if (score <= 0) return "#14ffffff"
         const lvl = score <= 2 ? 0.35 : score <= 5 ? 0.55 : score <= 9 ? 0.78 : 1.0
         const share = hp / score
-        const r = taskColor.r + (habitColor.r - taskColor.r) * share
-        const g = taskColor.g + (habitColor.g - taskColor.g) * share
-        const b = taskColor.b + (habitColor.b - taskColor.b) * share
+        // blue -> pink -> red as habits make up more of the day
+        const from = share <= 0.5 ? taskColor : mixColor
+        const to = share <= 0.5 ? mixColor : habitColor
+        const f = share <= 0.5 ? share * 2 : (share - 0.5) * 2
+        const r = from.r + (to.r - from.r) * f
+        const g = from.g + (to.g - from.g) * f
+        const b = from.b + (to.b - from.b) * f
         const base = 0.08
         return Qt.rgba(base + (r - base) * lvl, base + (g - base) * lvl, base + (b - base) * lvl, 1)
     }
