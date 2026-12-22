@@ -55,6 +55,16 @@ Scope {
             Quickshell.execDetached(["hyprctl", "--batch", cmds.join(" ; ")])
         }
 
+        // dialogs (Save, Open, file pickers, password prompts): small, centred, on top
+        const isDialog = /portal|dialog|polkit|zenity|kdialog|pinentry/i.test(w.class || "")
+                      || /^(save|open|choose|select|export|import|print|confirm|rename|delete|properties|preferences)\b/i.test(w.title || "")
+        if (isDialog) {
+            if (!w.floating) Hyprland.dispatch("setfloating " + a)
+            Hyprland.dispatch("centerwindow")
+            Hyprland.dispatch("alterzorder top," + a)
+            return
+        }
+
         // 3. new app -> maximised floating window; switching -> bring to front
         if (!w.floating && w.fullscreen === 0)
             Quickshell.execDetached(["python3", rules.snap, "fill", w.address])
@@ -72,6 +82,10 @@ Scope {
         target: Hyprland
         function onRawEvent(event) {
             if (event.name !== "openwindow" && event.name !== "activewindowv2") return
+            if (event.name === "activewindowv2" && event.data && event.data !== ",") {
+                const ad = event.data.startsWith("0x") ? event.data : "0x" + event.data
+                Hyprland.dispatch("alterzorder top,address:" + ad)
+            }
             if (Date.now() < rules.quietUntil) return
             delay.restart()
         }
